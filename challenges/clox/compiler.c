@@ -331,9 +331,13 @@ static uint8_t globalIdentifier(Token* name) {
     return 0;
   }
 
+  // ch26: the name isn't reachable until it's in globalNames, and both
+  // writes below can trigger a collection
+  push(OBJ_VAL(string));
   uint8_t index = (uint8_t)vm.globalValues.count;
   writeValueArray(&vm.globalValues, UNDEFINED_VAL);
   tableSet(&vm.globalNames, OBJ_VAL(string), NUMBER_VAL((double)index));
+  pop();
   return index;
 }
 
@@ -421,6 +425,7 @@ static void addLocal(Token name, bool isConst) {
   local->depth = -1;
   local->isConst = isConst; // ch22q3
   local->isCaptured = false;
+  local->key = NULL; // copyString can run the GC, which marks this
 
   // ch22q1: remember what this shadows, then point the name here
   local->key = copyString(name.start, name.length);
@@ -1176,4 +1181,18 @@ ObjFunction* compile(const char* source) {
 
   ObjFunction* function = endCompiler();
   return parser.hadError ? NULL : function;
+}
+
+void markCompilerRoots() {
+  Compiler* compiler = current;
+  while (compiler != NULL) {
+    markObject((Obj*)compiler->function);
+    // ch21q1, ch22q1: per-compiler name tables hold strings too
+    markTable(&compiler->localNames);
+    markTable(&compiler->stringConstants);
+    for (int i = 0; i < compiler->localCount; i++) {
+      markObject((Obj*)compiler->locals[i].key);
+    }
+    compiler = compiler->enclosing;
+  }
 }

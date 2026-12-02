@@ -217,11 +217,21 @@ static void defineNative(const char* name, NativeFn function, int arity) {
 }
 
 void initVM() {
+  // ch26: GC state first, since any allocation below can collect
+  vm.objects = NULL;
+  vm.bytesAllocated = 0;
+  vm.nextGC = 1024 * 1024;
+
+  vm.grayCount = 0;
+  vm.grayCapacity = 0;
+  vm.grayStack = NULL;
+
   // ch15q3: start with STACK_MAX slots
-  vm.stack = GROW_ARRAY(Value, NULL, 0, STACK_MAX);
+  // ch26: plain realloc, so growing the stack never triggers a GC
+  vm.stack = (Value*)realloc(NULL, sizeof(Value) * STACK_MAX);
+  if (vm.stack == NULL) exit(1);
   vm.stackCapacity = STACK_MAX;
   resetStack();
-  vm.objects = NULL;
   initTable(&vm.globalNames);     // ch21q2
   initValueArray(&vm.globalValues);
   for (int i = 0; i < UINT8_COUNT; i++) vm.globalConst[i] = false; // ch22q3
@@ -243,7 +253,7 @@ void initVM() {
 }
 
 void freeVM() {
-  FREE_ARRAY(Value, vm.stack, vm.stackCapacity); // ch15q3
+  free(vm.stack); // ch15q3, ch26: not tracked by the GC
   freeTable(&vm.globalNames);     // ch21q2
   freeValueArray(&vm.globalValues);
   freeTable(&vm.strings);
@@ -265,7 +275,10 @@ void push(Value value) {
 
     int oldCapacity = vm.stackCapacity;
     vm.stackCapacity = GROW_CAPACITY(oldCapacity);
-    vm.stack = GROW_ARRAY(Value, vm.stack, oldCapacity, vm.stackCapacity);
+    // ch26: not through reallocate(), which could collect before the
+    // value being pushed is on the stack
+    vm.stack = (Value*)realloc(vm.stack, sizeof(Value) * vm.stackCapacity);
+    if (vm.stack == NULL) exit(1);
     vm.stackTop = vm.stack + count;
 
     for (int i = 0; i < vm.frameCount; i++) {

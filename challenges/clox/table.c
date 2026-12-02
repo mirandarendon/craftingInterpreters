@@ -168,3 +168,21 @@ ObjString* tableFindString(Table* table, const char* chars,
     index = (index + 1) % table->capacity;
   }
 }
+
+// ch20q1: keys are Values, so only object keys can be unmarked
+void tableRemoveWhite(Table* table) {
+  for (int i = 0; i < table->capacity; i++) {
+    Entry* entry = &table->entries[i];
+    if (IS_OBJ(entry->key) && !AS_OBJ(entry->key)->isMarked) {
+      tableDelete(table, entry->key);
+    }
+  }
+}
+
+void markTable(Table* table) {
+  for (int i = 0; i < table->capacity; i++) {
+    Entry* entry = &table->entries[i];
+    markValue(entry->key); // ch20q1
+    markValue(entry->value);
+  }
+}

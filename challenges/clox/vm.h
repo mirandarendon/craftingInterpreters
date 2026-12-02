@@ -29,7 +29,13 @@ typedef struct {
   bool globalConst[UINT8_COUNT]; // ch22q3: per slot, compile time
   Table strings;
   ObjUpvalue* openUpvalues;
+
+  size_t bytesAllocated;
+  size_t nextGC;
   Obj* objects;
+  int grayCount;
+  int grayCapacity;
+  Obj** grayStack;
 } VM;
 
 typedef enum {
