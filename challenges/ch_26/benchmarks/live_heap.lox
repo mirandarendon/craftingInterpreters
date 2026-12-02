@@ -1,0 +1,27 @@
+// big live heap: a 100k-long list made of closures stays reachable while
+// string garbage forces repeated collections that must mark and sweep it
+fun cons(head, tail) {
+  fun get(wantHead) {
+    if (wantHead) return head;
+    return tail;
+  }
+  return get;
+}
+
+var start = clock();
+var list = nil;
+for (var i = 0; i < 100000; i = i + 1) list = cons(i, list);
+
+for (var i = 0; i < 1000000; i = i + 1) {
+  var garbage = "item " + str(i);
+}
+
+// walk the list so it's provably still live
+var sum = 0;
+var node = list;
+while (node != nil) {
+  sum = sum + node(true);
+  node = node(false);
+}
+print sum;
+print clock() - start;

@@ -6,3 +6,4 @@ challenges/clox/clox
 *.dSYM/
 *.o
 challenges/ch_20/q_3/tableBenchmark
+challenges/ch_26/q_3/clox/clox

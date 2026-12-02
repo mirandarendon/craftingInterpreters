@@ -1,0 +1,10 @@
+// mostly garbage: small live heap, lots of short-lived strings
+var start = clock();
+var keep = "";
+for (var i = 0; i < 1000000; i = i + 1) {
+  var a = "x" + str(i);
+  var b = a + a;
+  if (i - floor(i / 1000) * 1000 == 0) keep = b;
+}
+print keep;
+print clock() - start;
